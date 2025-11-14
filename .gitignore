@@ -1,0 +1,24 @@
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+.history/
+
+# Test builds
+test-*
+tmp/
+*.tmp
+
+# User-specific configurations (if they want to test in root dir)
+/build.conf
+/Dockerfile
+
+# Sensitive files (if accidentally created in root)
+config
+*.token
+*.key
+CLAUDE*
+.claude 

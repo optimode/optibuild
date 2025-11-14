@@ -1,0 +1,177 @@
+#!/bin/bash
+# optibuild - Multi-platform Docker image build orchestrator
+
+set -euo pipefail
+
+# Get the directory where this script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Source all library files
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/common.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/config.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/build.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/tag.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/manifest.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/deploy.sh"
+
+# Default configuration file
+DEFAULT_CONFIG="./build.conf"
+
+# Show usage information
+show_usage() {
+    cat <<EOF
+Usage: optibuild [OPTIONS] PHASE [PHASE...]
+
+Build, tag, and deploy multi-platform Docker images.
+
+Phases:
+  build      Build images for all configured platforms
+  tag        Apply additional tags to built images
+  manifest   Create multiplatform manifests
+  deploy     Deploy to public registries
+  all        Run all phases in sequence (default)
+
+Options:
+  -c, --config FILE    Configuration file (default: ./build.conf)
+  -v, --verbose        Verbose output
+  -h, --help           Show this help message
+
+Examples:
+  optibuild all                    # Run complete pipeline
+  optibuild build tag manifest     # Stop before deploy
+  optibuild -c my.conf deploy      # Only deploy with custom config
+  optibuild --verbose build        # Verbose build only
+
+Configuration:
+  The configuration file (build.conf) must define:
+    - PROJECT_PATH: Path to project directory
+    - VERSION: Version to build (e.g., "1.0.5")
+    - IMAGE_NAME: Image name without registry
+
+  See example configuration in examples/sample-project/build.conf
+
+EOF
+}
+
+# Parse command-line arguments
+parse_args() {
+    CONFIG_FILE="$DEFAULT_CONFIG"
+    VERBOSE=false
+    PHASES=()
+
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -c|--config)
+                CONFIG_FILE="$2"
+                shift 2
+                ;;
+            -v|--verbose)
+                VERBOSE=true
+                shift
+                ;;
+            -h|--help)
+                show_usage
+                exit 0
+                ;;
+            build|tag|manifest|deploy|all)
+                PHASES+=("$1")
+                shift
+                ;;
+            *)
+                echo "Unknown option or phase: $1" >&2
+                echo "Run 'optibuild --help' for usage information" >&2
+                exit 1
+                ;;
+        esac
+    done
+
+    # Default to 'all' if no phases specified
+    if [[ ${#PHASES[@]} -eq 0 ]]; then
+        PHASES=("all")
+    fi
+
+    # Export VERBOSE so it's available in sourced libraries
+    export VERBOSE
+}
+
+# Expand 'all' phase to individual phases
+expand_phases() {
+    local expanded=()
+
+    for phase in "${PHASES[@]}"; do
+        if [[ "$phase" == "all" ]]; then
+            expanded+=("build" "tag" "manifest" "deploy")
+        else
+            expanded+=("$phase")
+        fi
+    done
+
+    PHASES=("${expanded[@]}")
+}
+
+# Execute a phase
+execute_phase() {
+    local phase="$1"
+
+    case "$phase" in
+        build)
+            build_phase
+            ;;
+        tag)
+            tag_phase
+            ;;
+        manifest)
+            manifest_phase
+            ;;
+        deploy)
+            deploy_phase
+            ;;
+        *)
+            die "Unknown phase: $phase"
+            ;;
+    esac
+}
+
+# Main function
+main() {
+    # Parse arguments
+    parse_args "$@"
+
+    # Check dependencies
+    check_dependencies
+
+    # Load and validate configuration
+    load_config "$CONFIG_FILE"
+    validate_config
+
+    # Show configuration in verbose mode
+    if [[ "$VERBOSE" == "true" ]]; then
+        show_config
+        echo ""
+    fi
+
+    # Expand 'all' to individual phases
+    expand_phases
+
+    # Execute each phase
+    log_info "Starting OptiBuild"
+    log_info "Phases to execute: ${PHASES[*]}"
+    echo ""
+
+    for phase in "${PHASES[@]}"; do
+        execute_phase "$phase"
+        echo ""
+    done
+
+    log_success "All phases completed successfully!"
+    log_success "Image: ${PRIVATE_REGISTRY}/${IMAGE_NAME}:${VERSION}"
+}
+
+# Run main function
+main "$@"

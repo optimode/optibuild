@@ -1,0 +1,54 @@
+# Example OptiBuild Configuration File
+#
+# Copy this file to: ~/.optibuild/config
+# Then set the file permissions: chmod 600 ~/.optibuild/config
+#
+# This file is sourced by OptiBuild during deployment phase.
+# Tokens configured here will be used for authentication to public registries.
+
+# ============================================================================
+# GITHUB CONTAINER REGISTRY
+# ============================================================================
+
+# GitHub Personal Access Token
+# Create at: https://github.com/settings/tokens
+# Required scopes: write:packages, read:packages, delete:packages
+GITHUB_TOKEN="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# Alternative: GitHub Container Registry PAT (use either GITHUB_TOKEN or GITHUB_CR_PAT)
+# GITHUB_CR_PAT="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# ============================================================================
+# DOCKER HUB
+# ============================================================================
+
+# Docker Hub Access Token
+# Create at: https://hub.docker.com/settings/security
+# Required permissions: Read, Write, Delete
+DOCKERHUB_TOKEN="dckr_pat_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# Docker Hub Username (optional, defaults to DOCKERHUB_ORG from build.conf)
+DOCKERHUB_USERNAME="yourusername"
+
+# Alternative: Use password instead of token (not recommended)
+# DOCKERHUB_PASSWORD="yourpassword"
+
+# ============================================================================
+# NOTES
+# ============================================================================
+#
+# Token Priority:
+# 1. Environment variables (highest priority)
+# 2. This file (~/.optibuild/config)
+# 3. Project build.conf file (lowest priority)
+#
+# Security:
+# - Keep this file private (chmod 600)
+# - Never commit tokens to version control
+# - Rotate tokens regularly
+# - Use token with minimal required permissions
+#
+# Usage:
+# Once configured, simply run: optibuild deploy
+# OptiBuild will automatically use these tokens for authentication
+#
