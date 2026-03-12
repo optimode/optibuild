@@ -26,6 +26,7 @@ A bash-based orchestration framework for building, tagging, and deploying multi-
 - `docker` with buildx support
 - `crane` (for efficient image operations)
 - `bash` 4.0+
+- A private container registry — used as source of truth for all build phases (e.g., [zot](https://zotregistry.dev/), [Docker Registry](https://docs.docker.com/registry/), [Harbor](https://goharbor.io/))
 
 Install crane:
 ```bash
@@ -45,6 +46,7 @@ sudo mv crane /usr/local/bin/
 PROJECT_PATH="."
 VERSION="1.0.5"
 IMAGE_NAME="myproject"
+PRIVATE_REGISTRY="registry.example.com"
 REMOTE_BUILDER="amd64-builder"  # Optional: for cross-platform builds
 
 TAGS=(
@@ -145,17 +147,20 @@ optibuild deploy
 ### Required Fields
 
 ```bash
-PROJECT_PATH="."              # Path to project directory (where Dockerfile is)
-VERSION="1.0.5"               # Exact version to build
-IMAGE_NAME="myproject"        # Image name (without registry)
+PROJECT_PATH="."                          # Path to project directory (where Dockerfile is)
+VERSION="1.0.5"                           # Exact version to build
+IMAGE_NAME="myproject"                    # Image name (without registry)
+PRIVATE_REGISTRY="registry.example.com"   # Private registry address
 ```
+
+> **Why is a private registry required?**
+> OptiBuild uses `--push` during builds for multi-platform support and relies on the registry for
+> crane-based tagging, manifest creation, and build caching. All phases operate on registry-stored
+> images, making a private registry the central piece of the pipeline.
 
 ### Optional Fields
 
 ```bash
-# Registry settings
-PRIVATE_REGISTRY="registry.optimode.net"  # Default: registry.optimode.net
-
 # Build settings
 DOCKERFILE="Dockerfile"                    # Default: Dockerfile
 BUILD_CONTEXT="."                          # Default: .
@@ -163,6 +168,7 @@ BUILD_CONTEXT="."                          # Default: .
 # Platform configuration
 LOCAL_PLATFORM=""                          # Auto-detected if empty
 REMOTE_PLATFORM=""                         # Auto-detected as opposite of local
+LOCAL_BUILDER=""                           # Name of local buildx builder (empty = system default)
 REMOTE_BUILDER=""                          # Name of remote buildx builder (empty = local only)
 
 # Tags (beyond the version itself)
@@ -413,6 +419,7 @@ Building a Dovecot mail server image:
 PROJECT_PATH="."
 VERSION="2.4.0"
 IMAGE_NAME="dovecot"
+PRIVATE_REGISTRY="registry.example.com"
 REMOTE_BUILDER="amd64-builder"
 
 TAGS=(

@@ -2,9 +2,9 @@
 # config.sh - Configuration loading and validation for OptiBuild
 
 # Default configuration values
-DEFAULT_PRIVATE_REGISTRY="10.10.10.127:5000"
 DEFAULT_DOCKERFILE="Dockerfile"
 DEFAULT_BUILD_CONTEXT="."
+DEFAULT_LOCAL_BUILDER=""
 DEFAULT_DEPLOY_TO_GITHUB=true
 DEFAULT_DEPLOY_TO_DOCKERHUB=true
 
@@ -33,6 +33,7 @@ validate_config() {
     [[ -z "$PROJECT_PATH" ]] && die "PROJECT_PATH is required in configuration"
     [[ -z "$VERSION" ]] && die "VERSION is required in configuration"
     [[ -z "$IMAGE_NAME" ]] && die "IMAGE_NAME is required in configuration"
+    [[ -z "$PRIVATE_REGISTRY" ]] && die "PRIVATE_REGISTRY is required in configuration"
 
     # Validate version format
     validate_version "$VERSION"
@@ -43,9 +44,9 @@ validate_config() {
     fi
 
     # Apply defaults for optional fields
-    PRIVATE_REGISTRY="${PRIVATE_REGISTRY:-$DEFAULT_PRIVATE_REGISTRY}"
     DOCKERFILE="${DOCKERFILE:-$DEFAULT_DOCKERFILE}"
     BUILD_CONTEXT="${BUILD_CONTEXT:-$DEFAULT_BUILD_CONTEXT}"
+    LOCAL_BUILDER="${LOCAL_BUILDER:-$DEFAULT_LOCAL_BUILDER}"
     DEPLOY_TO_GITHUB="${DEPLOY_TO_GITHUB:-$DEFAULT_DEPLOY_TO_GITHUB}"
     DEPLOY_TO_DOCKERHUB="${DEPLOY_TO_DOCKERHUB:-$DEFAULT_DEPLOY_TO_DOCKERHUB}"
 
@@ -91,6 +92,11 @@ show_config() {
     echo "  Private registry: $PRIVATE_REGISTRY"
     echo "  Local platform: $LOCAL_PLATFORM"
     echo "  Remote platform: $REMOTE_PLATFORM"
+    if [[ -n "$LOCAL_BUILDER" ]]; then
+        echo "  Local builder: $LOCAL_BUILDER"
+    else
+        echo "  Local builder: (system default)"
+    fi
     if [[ -n "$REMOTE_BUILDER" ]]; then
         echo "  Remote builder: $REMOTE_BUILDER"
     else

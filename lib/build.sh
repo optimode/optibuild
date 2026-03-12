@@ -69,7 +69,7 @@ build_phase() {
 
     # Build for local platform
     log_info "Building for local platform: $LOCAL_PLATFORM"
-    build_for_platform "$LOCAL_PLATFORM" ""
+    build_for_platform "$LOCAL_PLATFORM" "$LOCAL_BUILDER"
 
     # Build for remote platform if remote builder is configured
     if [[ -n "$REMOTE_BUILDER" ]]; then
